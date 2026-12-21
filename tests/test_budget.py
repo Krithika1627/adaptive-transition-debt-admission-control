@@ -60,17 +60,30 @@ class GlobalBudgetTest(unittest.TestCase):
             self.assertTrue(b.spend(units_to_hashes(1), now=5.0))
         self.assertAlmostEqual(b.available(5.0), units_to_hashes(5), delta=TOL)
 
+    def test_reads_are_pure_and_do_not_mutate_snapshot(self):
+        b = GlobalBudget(units_to_hashes(10), units_to_hashes(1.0), start_time=0.0)
+        self.assertTrue(b.spend(units_to_hashes(6), now=0.0))
+        before = b.snapshot()
+        # Query at a future time: values reflect replenishment, snapshot stays untouched.
+        self.assertAlmostEqual(b.available(2.0), units_to_hashes(6), delta=TOL)
+        self.assertTrue(b.can_spend(units_to_hashes(6), now=2.0))
+        self.assertFalse(b.can_spend(units_to_hashes(7), now=2.0))
+        self.assertEqual(b.snapshot(), before)
+        # Reading at t=1.0 after reading at t=2.0 is still valid since state didn't move.
+        self.assertAlmostEqual(b.available(1.0), units_to_hashes(5), delta=TOL)
+        self.assertEqual(b.snapshot(), before)
+
     def test_backwards_time_raises(self):
-        b = GlobalBudget(units_to_hashes(10), units_to_hashes(0.5), start_time=2.0)
-        self.assertAlmostEqual(b.available(5.0), units_to_hashes(10), delta=TOL)
+        b = GlobalBudget(units_to_hashes(10), units_to_hashes(0.5), start_time=0.0)
+        self.assertTrue(b.spend(units_to_hashes(1), now=10.0))
         with self.assertRaises(ValueError):
-            b.available(4.9)
+            b.available(5.0)
         with self.assertRaises(ValueError):
-            b.can_spend(1, 4.9)
+            b.can_spend(1, 5.0)
         with self.assertRaises(ValueError):
-            b.spend(1, 4.9)
+            b.spend(1, 5.0)
         with self.assertRaises(ValueError):
-            b.reset_full(4.9)
+            b.reset_full(5.0)
 
     def test_reset_full_counterfactual(self):
         b = GlobalBudget(units_to_hashes(100), 0.0, start_time=0.0)

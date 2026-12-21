@@ -35,60 +35,128 @@ class ClientLedger:
         if value < 0:
             raise ValueError(f"{name} must be non-negative")
 
+    @staticmethod
+    def _check_epoch(epoch_index: int) -> None:
+        if not isinstance(epoch_index, int) or isinstance(epoch_index, bool) or epoch_index < 0:
+            raise ValueError("epoch_index must be a non-negative integer")
+
+    def _resolve_epoch_locked(self, epoch: Optional[int]) -> int:
+        if epoch is None:
+            return self._epoch
+        self._check_epoch(epoch)
+        if epoch < self._epoch:
+            raise ValueError(f"cannot query past epoch {epoch} (current is {self._epoch})")
+        return epoch
+
     def roll_to(self, epoch_index: int) -> bool:
         """Advance to ``epoch_index``.
 
-        When ``epoch_index`` strictly increases, moves current counters to
-        previous and resets current counters, returning True. Returns False if
-        ``epoch_index`` equals the current epoch. Raises ValueError if it moves
+        When ``epoch_index == current + 1``, moves current counters to previous
+        and resets current counters. When one or more epochs are skipped
+        (``epoch_index > current + 1``), previous counters become empty because
+        the immediately preceding epoch had no activity. Returns True if the
+        epoch increased, False if unchanged. Raises ValueError if it moves
         backwards.
         """
-        if not isinstance(epoch_index, int) or isinstance(epoch_index, bool) or epoch_index < 0:
-            raise ValueError("epoch_index must be a non-negative integer")
+        self._check_epoch(epoch_index)
         with self._lock:
             if epoch_index < self._epoch:
                 raise ValueError(f"cannot roll ledger backwards ({epoch_index} < {self._epoch})")
             if epoch_index == self._epoch:
                 return False
-            self._prev_spent = self._spent
-            self._prev_count = self._count
+            if epoch_index == self._epoch + 1:
+                self._prev_spent = self._spent
+                self._prev_count = self._count
+            else:
+                self._prev_spent = {}
+                self._prev_count = {}
             self._spent = {}
             self._count = {}
             self._total_count = 0
             self._epoch = epoch_index
             return True
 
-    def spent(self, client_id: str) -> HashAmount:
-        """Debt hashes admitted to ``client_id`` in the current epoch."""
-        with self._lock:
-            return self._spent.get(client_id, 0)
+    def spent(self, client_id: str, epoch: Optional[int] = None) -> HashAmount:
+        """Debt hashes admitted to ``client_id`` in ``epoch`` (default: current).
 
-    def count(self, client_id: str) -> int:
-        """Number of stale admissions for ``client_id`` in the current epoch."""
+        Passing a future ``epoch`` is a pure read returning 0.
+        """
         with self._lock:
-            return self._count.get(client_id, 0)
+            ep = self._resolve_epoch_locked(epoch)
+            return self._spent.get(client_id, 0) if ep == self._epoch else 0
 
-    def total_count(self) -> int:
-        """Total stale admissions across all clients in the current epoch."""
+    def count(self, client_id: str, epoch: Optional[int] = None) -> int:
+        """Number of stale admissions for ``client_id`` in ``epoch`` (default: current)."""
         with self._lock:
-            return self._total_count
+            ep = self._resolve_epoch_locked(epoch)
+            return self._count.get(client_id, 0) if ep == self._epoch else 0
 
-    def previous_spent(self, client_id: str) -> HashAmount:
-        """Debt hashes admitted to ``client_id`` in the previous epoch."""
+    def total_count(self, epoch: Optional[int] = None) -> int:
+        """Total stale admissions across all clients in ``epoch`` (default: current)."""
         with self._lock:
-            return self._prev_spent.get(client_id, 0)
+            ep = self._resolve_epoch_locked(epoch)
+            return self._total_count if ep == self._epoch else 0
 
-    def previous_count(self, client_id: str) -> int:
-        """Number of stale admissions for ``client_id`` in the previous epoch."""
+    def previous_spent(self, client_id: str, epoch: Optional[int] = None) -> HashAmount:
+        """Debt hashes admitted to ``client_id`` in ``epoch - 1`` (default: current)."""
         with self._lock:
-            return self._prev_count.get(client_id, 0)
+            ep = self._resolve_epoch_locked(epoch)
+            if ep == self._epoch:
+                return self._prev_spent.get(client_id, 0)
+            if ep == self._epoch + 1:
+                return self._spent.get(client_id, 0)
+            return 0
 
-    def can_spend(self, client_id: str, amount_hashes: float, cap_hashes: float) -> bool:
-        """Return True if ``spent(client_id) + amount_hashes <= cap_hashes``."""
+    def previous_count(self, client_id: str, epoch: Optional[int] = None) -> int:
+        """Number of stale admissions for ``client_id`` in ``epoch - 1`` (default: current)."""
+        with self._lock:
+            ep = self._resolve_epoch_locked(epoch)
+            if ep == self._epoch:
+                return self._prev_count.get(client_id, 0)
+            if ep == self._epoch + 1:
+                return self._count.get(client_id, 0)
+            return 0
+
+    def spent_in(self, client_id: str, epoch_index: int) -> HashAmount:
+        """Read-only debt spent by ``client_id`` in ``epoch_index`` without rolling.
+
+        Returns 0 if the ledger is still in an earlier epoch, current spend if
+        equal, and raises ValueError if the ledger is already in a later epoch.
+        """
+        return self.spent(client_id, epoch=epoch_index)
+
+    def count_in(self, client_id: str, epoch_index: int) -> int:
+        """Read-only stale admission count for ``client_id`` in ``epoch_index``."""
+        return self.count(client_id, epoch=epoch_index)
+
+    def total_count_in(self, epoch_index: int) -> int:
+        """Read-only global stale admission count in ``epoch_index``."""
+        return self.total_count(epoch=epoch_index)
+
+    def can_spend_in(
+        self,
+        client_id: str,
+        amount_hashes: float,
+        cap_hashes: float,
+        epoch_index: int,
+    ) -> bool:
+        """Read-only cap check for ``client_id`` in ``epoch_index`` without rolling."""
+        return self.can_spend(client_id, amount_hashes, cap_hashes, epoch=epoch_index)
+
+    def can_spend(
+        self,
+        client_id: str,
+        amount_hashes: float,
+        cap_hashes: float,
+        epoch: Optional[int] = None,
+    ) -> bool:
+        """Return True if ``spent(client_id, epoch) + amount_hashes <= cap_hashes`` (pure read)."""
         self._check_non_negative("amount_hashes", amount_hashes)
         self._check_non_negative("cap_hashes", cap_hashes)
         with self._lock:
-            return self._spent.get(client_id, 0) + amount_hashes <= cap_hashes
+            ep = self._resolve_epoch_locked(epoch)
+            current_spent = self._spent.get(client_id, 0) if ep == self._epoch else 0
+            return current_spent + amount_hashes <= cap_hashes
 
     def add(self, client_id: str, amount_hashes: HashAmount) -> None:
         """Record an admitted stale proof for ``client_id``."""

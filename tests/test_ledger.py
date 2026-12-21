@@ -88,6 +88,86 @@ class ClientLedgerTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ledger.roll_to(1)
 
+    def test_roll_to_skipping_epochs_clears_previous(self):
+        ledger = ClientLedger()
+        ledger.add("alice", 3072)
+        # Skip epoch 1 and roll straight from 0 -> 2: epoch 1 had no activity.
+        self.assertTrue(ledger.roll_to(2))
+        self.assertEqual(ledger.spent("alice"), 0)
+        self.assertEqual(ledger.count("alice"), 0)
+        self.assertEqual(ledger.total_count(), 0)
+        self.assertEqual(ledger.previous_spent("alice"), 0)
+        self.assertEqual(ledger.previous_count("alice"), 0)
+
+    def test_epoch_aware_reads_are_pure(self):
+        ledger = ClientLedger()
+        ledger.add("alice", 4096)
+        snap = ledger.snapshot()
+
+        # Current epoch (0)
+        self.assertEqual(ledger.spent("alice", epoch=0), 4096)
+        self.assertEqual(ledger.count("alice", epoch=0), 1)
+        self.assertEqual(ledger.total_count(epoch=0), 1)
+        self.assertFalse(ledger.can_spend("alice", 2048, 5120, epoch=0))
+        self.assertEqual(ledger.previous_spent("alice", epoch=0), 0)
+
+        # Next epoch (1): not rolled yet, sees fresh 0 spend and epoch 0 as previous.
+        self.assertEqual(ledger.spent("alice", epoch=1), 0)
+        self.assertEqual(ledger.count("alice", epoch=1), 0)
+        self.assertEqual(ledger.total_count(epoch=1), 0)
+        self.assertTrue(ledger.can_spend("alice", 2048, 5120, epoch=1))
+        self.assertFalse(ledger.can_spend("alice", 6000, 5120, epoch=1))
+        self.assertEqual(ledger.previous_spent("alice", epoch=1), 4096)
+        self.assertEqual(ledger.previous_count("alice", epoch=1), 1)
+
+        # Skipped future epoch (3): both current and previous (epoch 2) are empty.
+        self.assertEqual(ledger.spent("alice", epoch=3), 0)
+        self.assertEqual(ledger.previous_spent("alice", epoch=3), 0)
+        self.assertEqual(ledger.previous_count("alice", epoch=3), 0)
+
+        # Pure: ledger snapshot completely unchanged.
+        self.assertEqual(ledger.snapshot(), snap)
+
+        # Querying before current epoch raises.
+        ledger.roll_to(2)
+        with self.assertRaises(ValueError):
+            ledger.spent("alice", epoch=1)
+        with self.assertRaises(ValueError):
+            ledger.can_spend("alice", 1, 10, epoch=0)
+
+    def test_epoch_in_accessors_read_only(self):
+        ledger = ClientLedger()
+        ledger.roll_to(1)
+        ledger.add("alice", 4096)
+        snap = ledger.snapshot()
+
+        # Ledger epoch == queried epoch (1): uses current values.
+        self.assertEqual(ledger.spent_in("alice", 1), 4096)
+        self.assertEqual(ledger.count_in("alice", 1), 1)
+        self.assertEqual(ledger.total_count_in(1), 1)
+        self.assertTrue(ledger.can_spend_in("alice", 1024, 5120, 1))
+        self.assertFalse(ledger.can_spend_in("alice", 1025, 5120, 1))
+
+        # Ledger epoch < queried epoch (2): treated as fresh empty epoch.
+        self.assertEqual(ledger.spent_in("alice", 2), 0)
+        self.assertEqual(ledger.count_in("alice", 2), 0)
+        self.assertEqual(ledger.total_count_in(2), 0)
+        self.assertTrue(ledger.can_spend_in("alice", 5120, 5120, 2))
+        self.assertFalse(ledger.can_spend_in("alice", 5121, 5120, 2))
+
+        # Pure: snapshot unchanged.
+        self.assertEqual(ledger.snapshot(), snap)
+
+        # Ledger epoch > queried epoch (0): raises ValueError.
+        with self.assertRaises(ValueError):
+            ledger.spent_in("alice", 0)
+        with self.assertRaises(ValueError):
+            ledger.count_in("alice", 0)
+        with self.assertRaises(ValueError):
+            ledger.total_count_in(0)
+        with self.assertRaises(ValueError):
+            ledger.can_spend_in("alice", 1, 10, 0)
+
     def test_reset_all_counterfactual(self):
         ledger = ClientLedger()
         ledger.add("alice", 3072)

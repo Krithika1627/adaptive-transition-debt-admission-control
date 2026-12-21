@@ -54,14 +54,6 @@ class GlobalBudget:
             return self._available
         return min(self.max_hashes, self._available + self.rate_hashes_per_s * elapsed)
 
-    def _replenish_locked(self, now: float) -> float:
-        now = float(now)
-        avail = self._compute_available_locked(now)
-        if now > self._last_time:
-            self._available = avail
-            self._last_time = now
-        return self._available
-
     @staticmethod
     def _check_amount(amount_hashes: float) -> float:
         if amount_hashes < 0:
@@ -69,15 +61,15 @@ class GlobalBudget:
         return float(amount_hashes)
 
     def available(self, now: float) -> float:
-        """Apply lazy replenishment up to ``now`` and return the available hashes."""
+        """Return the available hashes at ``now`` without modifying state (pure read)."""
         with self._lock:
-            return self._replenish_locked(now)
+            return self._compute_available_locked(now)
 
     def can_spend(self, amount_hashes: float, now: float) -> bool:
-        """Return True if ``amount_hashes`` fits in the budget at ``now``."""
+        """Return True if ``amount_hashes`` fits in the budget at ``now`` (pure read)."""
         amount = self._check_amount(amount_hashes)
         with self._lock:
-            return amount <= self._replenish_locked(now)
+            return amount <= self._compute_available_locked(now)
 
     def spend(self, amount_hashes: float, now: float) -> bool:
         """Atomically deduct ``amount_hashes`` if available at ``now``.
