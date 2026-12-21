@@ -1,0 +1,46 @@
+"""Metrics, CSV persistence and post-run audit layer (Part 2, Chunk C)."""
+
+from .collector import (
+    EVENT_FIELDS,
+    attacker_capture,
+    budget_utilization,
+    fairness_success,
+    intended_work,
+    jain,
+    latency_stats,
+    legit_success_rate,
+    make_event_row,
+    metric_difference,
+    overhead_summary,
+    replay_acceptance,
+    stale_attacker_admissions,
+    tamper_acceptance,
+    total_debt_units,
+    transition_amplification,
+    work_per_admission,
+)
+from .reporting import audit_events, read_events, summarize, write_events
+
+__all__ = [
+    "EVENT_FIELDS",
+    "attacker_capture",
+    "audit_events",
+    "budget_utilization",
+    "fairness_success",
+    "intended_work",
+    "jain",
+    "latency_stats",
+    "legit_success_rate",
+    "make_event_row",
+    "metric_difference",
+    "overhead_summary",
+    "read_events",
+    "replay_acceptance",
+    "stale_attacker_admissions",
+    "summarize",
+    "tamper_acceptance",
+    "total_debt_units",
+    "transition_amplification",
+    "work_per_admission",
+    "write_events",
+]

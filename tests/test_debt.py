@@ -4,6 +4,7 @@ import unittest
 
 import helpers  # noqa: F401
 
+from atdac.accounting import granted_discount_units
 from atdac.accounting.debt import debt_in_hashes, debt_units
 from atdac.protocol.config import HASHES_PER_UNIT
 
@@ -44,6 +45,17 @@ class DebtTest(unittest.TestCase):
             debt_units(10, 12, 12, mode="unknown")
         with self.assertRaises(ValueError):
             debt_in_hashes(10, 10, 10, mode="unknown")
+
+    def test_granted_discount_units(self):
+        cases = [
+            ((10, 12, 10), 3.0),
+            ((10, 12, 12), 0.0),  # P6 case
+            ((10, 10, 10), 0.0),  # fresh proof
+            ((10, 14, 12), 12.0),  # (16384 - 4096) / 1024
+        ]
+        for (issued, peak, required), expected in cases:
+            with self.subTest(issued=issued, peak=peak, required=required):
+                self.assertEqual(granted_discount_units(issued, peak, required), expected)
 
 
 if __name__ == "__main__":

@@ -101,7 +101,8 @@ python scripts/demo_part1.py
 Currently under development. The implementation and experiments follow the design specification in [DESIGN.md](DESIGN.md).
 
 - Part 1 (protocol and security): done. Config, clock, puzzle (real and sampled solving), challenge tags and identity, difficulty log, replay store, verifier and policies P1 to P3, with tests. See [docs/part1_protocol_api.md](docs/part1_protocol_api.md) for the API.
-- Part 2 (accounting and policies) and Part 3 (simulation and experiments): in progress.
+- Part 2 (accounting, policies P4–P6 and P8, metrics): done. Debt helpers, pure-read global budget, epoch-aware client ledger, atomic combined spend, policies P4, P5, P6 and P8, golden policy matrix ([docs/golden_policy_matrix.md](docs/golden_policy_matrix.md)), invariants I1, I2 and I4–I8, and the metrics/CSV/audit library. Run all tests with `python3 scripts/run_all_tests.py`. See [docs/part2_api.md](docs/part2_api.md) for the API.
+- Part 3 (simulation, P7 adaptive allocation, experiments and analysis): in progress.
 
 ## Reference
 

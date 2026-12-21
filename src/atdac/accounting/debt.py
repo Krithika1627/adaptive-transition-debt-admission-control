@@ -23,4 +23,15 @@ def debt_units(issued_diff: int, peak: int, d_now: int, mode: str = "peak") -> f
     return hashes_to_units(debt_in_hashes(issued_diff, peak, d_now, mode))
 
 
-__all__ = ["debt_in_hashes", "debt_units", "is_stale"]
+def granted_discount_units(issued_diff: int, peak: int, required_diff: int) -> float:
+    """Return ``max(0, 2**peak - 2**required_diff) / HASHES_PER_UNIT``.
+
+    Measures the expected-work discount actually granted relative to the
+    policy's required difficulty: equals peak-mode debt when
+    ``required_diff == issued_diff`` (P2–P5, P7, P8) and is 0 when
+    ``required_diff >= peak`` (normal P6 case).
+    """
+    return hashes_to_units(debt_in_hashes(required_diff, peak, peak, "peak"))
+
+
+__all__ = ["debt_in_hashes", "debt_units", "granted_discount_units", "is_stale"]

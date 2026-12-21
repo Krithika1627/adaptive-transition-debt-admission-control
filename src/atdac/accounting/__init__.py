@@ -4,7 +4,7 @@ epochs, and the atomic combined spend helper (DESIGN.md sections 2, 5 and 9)."""
 from __future__ import annotations
 
 from .budget import BUDGET_TOLERANCE, GlobalBudget
-from .debt import debt_in_hashes, debt_units, is_stale
+from .debt import debt_in_hashes, debt_units, granted_discount_units, is_stale
 from .epochs import EpochManager
 from .ledger import ClientLedger, HashAmount
 
@@ -42,6 +42,7 @@ __all__ = [
     "HashAmount",
     "debt_in_hashes",
     "debt_units",
+    "granted_discount_units",
     "is_stale",
     "spend_stale",
 ]
