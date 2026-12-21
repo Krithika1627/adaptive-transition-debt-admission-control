@@ -84,15 +84,24 @@ pip install -r requirements.txt
 
 ## Running Tests
 
-Once the implementation is ready:
-
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
+# or, on any OS without setting PYTHONPATH:
+python scripts/run_all_tests.py
+```
+
+Part 1 demo (a replay failing, and a stale proof accepted by P2 but rejected by P1):
+
+```bash
+python scripts/demo_part1.py
 ```
 
 ## Project Status
 
 Currently under development. The implementation and experiments follow the design specification in [DESIGN.md](DESIGN.md).
+
+- Part 1 (protocol and security): done. Config, clock, puzzle (real and sampled solving), challenge tags and identity, difficulty log, replay store, verifier and policies P1 to P3, with tests. See [docs/part1_protocol_api.md](docs/part1_protocol_api.md) for the API.
+- Part 2 (accounting and policies) and Part 3 (simulation and experiments): in progress.
 
 ## Reference
 
