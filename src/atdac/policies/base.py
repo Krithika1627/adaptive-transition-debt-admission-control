@@ -108,6 +108,14 @@ class Policy(ABC):
         The counterfactual reset mode 'transition' overrides this.
         """
 
+    def observe(self, decision: Decision, submission: Any) -> None:
+        """Called by ``Verifier.submit`` with every final decision, accepted or not.
+
+        Default: nothing. P7 uses it to collect the per-epoch signals of
+        section 10 (submission counts, stale rejections). Observations are
+        telemetry for the next epoch's caps, not admission state.
+        """
+
     def memory_bytes(self) -> int:
         """Bytes of stale-accounting state held by this policy (mem_acct)."""
         return 0

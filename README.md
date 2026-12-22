@@ -96,13 +96,21 @@ Part 1 demo (a replay failing, and a stale proof accepted by P2 but rejected by 
 python scripts/demo_part1.py
 ```
 
+Experiments and figures (Part 3):
+
+```bash
+python scripts/run_experiments.py      # every sweep, 30 seeds, audited; --jobs N to parallelise
+python scripts/make_figures.py         # regenerate report/figures and docs/experiment_results.md
+python scripts/run_simulation.py --policy P7 --attacker flip   # a single run
+```
+
 ## Project Status
 
 Currently under development. The implementation and experiments follow the design specification in [DESIGN.md](DESIGN.md).
 
 - Part 1 (protocol and security): done. Config, clock, puzzle (real and sampled solving), challenge tags and identity, difficulty log, replay store, verifier and policies P1 to P3, with tests. See [docs/part1_protocol_api.md](docs/part1_protocol_api.md) for the API.
 - Part 2 (accounting, policies P4–P6 and P8, metrics): done. Debt helpers, pure-read global budget, epoch-aware client ledger, atomic combined spend, policies P4, P5, P6 and P8, golden policy matrix ([docs/golden_policy_matrix.md](docs/golden_policy_matrix.md)), invariants I1, I2 and I4–I8, and the metrics/CSV/audit library. Run all tests with `python3 scripts/run_all_tests.py`. See [docs/part2_api.md](docs/part2_api.md) for the API.
-- Part 3 (simulation, P7 adaptive allocation, experiments and analysis): in progress.
+- Part 3 (simulation, P7 adaptive allocation, experiments and analysis): done. Seeded event simulator, legitimate clients (with P6 continuation), precomputation, flip and multi-identity attackers, P7 adaptive allocation, the experiment runner (default setting plus one-factor sweeps, 30 seeds, 6,030 runs) with a post-run audit of I1 to I8 on every run (all clean), figures in [report/figures](report/figures), result tables in [docs/experiment_results.md](docs/experiment_results.md) and the report draft in [report/paper/report.md](report/paper/report.md). See [docs/part3_api.md](docs/part3_api.md) for the API.
 
 ## Reference
 

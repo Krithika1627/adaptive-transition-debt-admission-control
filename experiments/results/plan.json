@@ -1,0 +1,508 @@
+{
+  "description": "A-TDAC full experiment plan (DESIGN.md sections 11-12). Every (sweep, setting, policy) runs the same seeds.",
+  "seeds": 30,
+  "base_seed": 1000,
+  "config": {
+    "solve_mode": "sampled",
+    "challenge_lifetime": 30.0,
+    "grace": 3.0,
+    "epoch_length": 10.0,
+    "budget_units": 100.0,
+    "cap_fraction": 0.5,
+    "replenish_rate_units": 0.5,
+    "count_quota": 100,
+    "reset_mode": "epoch",
+    "debt_mode": "peak",
+    "run_length": 60.0,
+    "network_delay": 0.05,
+    "announcement_delay": 0.1
+  },
+  "scenario": {
+    "name": "precompute",
+    "low": 10,
+    "high": 12,
+    "rise_time": 20.0,
+    "transitions": 1,
+    "attacker": "precompute",
+    "submit_on_fall": false,
+    "identities": 1,
+    "attacker_budget": 160000,
+    "attacker_rate": 16000.0,
+    "n_legit": 20,
+    "client_profile": "mix",
+    "mean_wait": 5.0,
+    "max_retries": 3,
+    "retry_window": 60.0,
+    "probes": true
+  },
+  "sweeps": [
+    {
+      "name": "default",
+      "description": "Default setting (DESIGN.md section 12), every policy.",
+      "policies": "all",
+      "settings": [
+        {
+          "label": "default"
+        }
+      ]
+    },
+    {
+      "name": "flip",
+      "description": "Difficulty-flip attacker (10->12 at 20, ->10 at 28, ->12 at 36), every policy.",
+      "policies": "all",
+      "settings": [
+        {
+          "label": "flip",
+          "scenario": {
+            "name": "flip",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "gap",
+      "description": "RQ1/RQ6: difficulty gap 10 -> 11, 12, 14, 16.",
+      "policies": "all",
+      "settings": [
+        {
+          "label": "10to11",
+          "scenario": {
+            "high": 11
+          }
+        },
+        {
+          "label": "10to12",
+          "scenario": {
+            "high": 12
+          }
+        },
+        {
+          "label": "10to14",
+          "scenario": {
+            "high": 14
+          }
+        },
+        {
+          "label": "10to16",
+          "scenario": {
+            "high": 16
+          }
+        }
+      ]
+    },
+    {
+      "name": "speed",
+      "description": "Client speed profile.",
+      "policies": "all",
+      "settings": [
+        {
+          "label": "slow",
+          "scenario": {
+            "client_profile": "slow"
+          }
+        },
+        {
+          "label": "medium",
+          "scenario": {
+            "client_profile": "medium"
+          }
+        },
+        {
+          "label": "fast",
+          "scenario": {
+            "client_profile": "fast"
+          }
+        },
+        {
+          "label": "mix",
+          "scenario": {
+            "client_profile": "mix"
+          }
+        }
+      ]
+    },
+    {
+      "name": "grace",
+      "description": "Grace T for the grace-based policies.",
+      "policies": [
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "settings": [
+        {
+          "label": "T1",
+          "config": {
+            "grace": 1.0
+          }
+        },
+        {
+          "label": "T3",
+          "config": {
+            "grace": 3.0
+          }
+        },
+        {
+          "label": "T5",
+          "config": {
+            "grace": 5.0
+          }
+        },
+        {
+          "label": "T10",
+          "config": {
+            "grace": 10.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "budget",
+      "description": "Budget Q (units).",
+      "policies": [
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "Q50",
+          "config": {
+            "budget_units": 50.0
+          }
+        },
+        {
+          "label": "Q100",
+          "config": {
+            "budget_units": 100.0
+          }
+        },
+        {
+          "label": "Q200",
+          "config": {
+            "budget_units": 200.0
+          }
+        },
+        {
+          "label": "Q500",
+          "config": {
+            "budget_units": 500.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "caps",
+      "description": "Cap fraction f.",
+      "policies": [
+        "P5",
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "f0.25",
+          "config": {
+            "cap_fraction": 0.25
+          }
+        },
+        {
+          "label": "f0.5",
+          "config": {
+            "cap_fraction": 0.5
+          }
+        },
+        {
+          "label": "f0.75",
+          "config": {
+            "cap_fraction": 0.75
+          }
+        },
+        {
+          "label": "f1.0",
+          "config": {
+            "cap_fraction": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "replenish",
+      "description": "Replenishment rho (units/s).",
+      "policies": [
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "rho0.0",
+          "config": {
+            "replenish_rate_units": 0.0
+          }
+        },
+        {
+          "label": "rho0.5",
+          "config": {
+            "replenish_rate_units": 0.5
+          }
+        },
+        {
+          "label": "rho2.0",
+          "config": {
+            "replenish_rate_units": 2.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "transitions",
+      "description": "RQ3: repeated transitions (flip attacker) under fixed epochs vs the counterfactual reset-per-transition. 'default' keeps f = 0.5 and rho = 0.5 (per-client caps bind); 'budget' uses f = 1.0 and rho = 0 so the global budget is the binding limit.",
+      "policies": [
+        "P4",
+        "P5",
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "default_k1_epoch",
+          "config": {
+            "reset_mode": "epoch"
+          },
+          "scenario": {
+            "name": "repeat1",
+            "attacker": "flip",
+            "transitions": 1
+          }
+        },
+        {
+          "label": "default_k2_epoch",
+          "config": {
+            "reset_mode": "epoch"
+          },
+          "scenario": {
+            "name": "repeat2",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "default_k3_epoch",
+          "config": {
+            "reset_mode": "epoch"
+          },
+          "scenario": {
+            "name": "repeat3",
+            "attacker": "flip",
+            "transitions": 3
+          }
+        },
+        {
+          "label": "default_k1_transition",
+          "config": {
+            "reset_mode": "transition"
+          },
+          "scenario": {
+            "name": "repeat1",
+            "attacker": "flip",
+            "transitions": 1
+          }
+        },
+        {
+          "label": "default_k2_transition",
+          "config": {
+            "reset_mode": "transition"
+          },
+          "scenario": {
+            "name": "repeat2",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "default_k3_transition",
+          "config": {
+            "reset_mode": "transition"
+          },
+          "scenario": {
+            "name": "repeat3",
+            "attacker": "flip",
+            "transitions": 3
+          }
+        },
+        {
+          "label": "budget_k1_epoch",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0,
+            "reset_mode": "epoch"
+          },
+          "scenario": {
+            "name": "repeat1",
+            "attacker": "flip",
+            "transitions": 1
+          }
+        },
+        {
+          "label": "budget_k2_epoch",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0,
+            "reset_mode": "epoch"
+          },
+          "scenario": {
+            "name": "repeat2",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "budget_k3_epoch",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0,
+            "reset_mode": "epoch"
+          },
+          "scenario": {
+            "name": "repeat3",
+            "attacker": "flip",
+            "transitions": 3
+          }
+        },
+        {
+          "label": "budget_k1_transition",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0,
+            "reset_mode": "transition"
+          },
+          "scenario": {
+            "name": "repeat1",
+            "attacker": "flip",
+            "transitions": 1
+          }
+        },
+        {
+          "label": "budget_k2_transition",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0,
+            "reset_mode": "transition"
+          },
+          "scenario": {
+            "name": "repeat2",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "budget_k3_transition",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0,
+            "reset_mode": "transition"
+          },
+          "scenario": {
+            "name": "repeat3",
+            "attacker": "flip",
+            "transitions": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "debt_mode",
+      "description": "RQ4: peak vs submission-time debt; the flip attacker also submits one second after the fall.",
+      "policies": [
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "peak",
+          "config": {
+            "debt_mode": "peak"
+          },
+          "scenario": {
+            "name": "flip_fall",
+            "attacker": "flip",
+            "transitions": 2,
+            "submit_on_fall": true
+          }
+        },
+        {
+          "label": "submission",
+          "config": {
+            "debt_mode": "submission"
+          },
+          "scenario": {
+            "name": "flip_fall",
+            "attacker": "flip",
+            "transitions": 2,
+            "submit_on_fall": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "adaptive",
+      "description": "RQ5: P7 vs P8 and P7 with kappa = 0 under the flip attacker.",
+      "policies": [
+        "P7",
+        "P7k0",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "flip",
+          "scenario": {
+            "name": "flip",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "flip_m4",
+          "scenario": {
+            "name": "flip",
+            "attacker": "flip",
+            "transitions": 2,
+            "identities": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "identities",
+      "description": "Multiple attacker identities m in {1, 4, 16}.",
+      "policies": [
+        "P4",
+        "P5",
+        "P7",
+        "P7k0",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "m1",
+          "scenario": {
+            "identities": 1
+          }
+        },
+        {
+          "label": "m4",
+          "scenario": {
+            "identities": 4
+          }
+        },
+        {
+          "label": "m16",
+          "scenario": {
+            "identities": 16
+          }
+        }
+      ]
+    }
+  ]
+}

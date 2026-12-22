@@ -237,9 +237,10 @@ class Verifier:
         """Run the whole pipeline (steps 1 to 7) and return the final decision."""
         decision, hmac_ops, hash_ops = self._check(submission)
         self._count(hmac_ops, hash_ops)
-        if not decision.accepted:
-            return decision
-        return self.commit(decision, submission)
+        if decision.accepted:
+            decision = self.commit(decision, submission)
+        self.policy.observe(decision, submission)
+        return decision
 
     # -- maintenance and metrics -------------------------------------------
     def prune(self, now: Optional[float] = None) -> Dict[str, int]:

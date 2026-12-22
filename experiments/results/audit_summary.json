@@ -1,0 +1,16 @@
+{
+  "runs": 6030,
+  "runs_with_violations": 0,
+  "violations_by_invariant": {
+    "I1": 0,
+    "I2": 0,
+    "I3": 0,
+    "I4": 0,
+    "I5": 0,
+    "I6": 0,
+    "I7": 0,
+    "I8": 0,
+    "SEC": 0
+  },
+  "seconds": 62.7
+}

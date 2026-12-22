@@ -1,0 +1,65 @@
+{
+  "description": "Tiny smoke plan: default and flip settings, every policy, 2 seeds.",
+  "seeds": 2,
+  "base_seed": 1000,
+  "config": {
+    "solve_mode": "sampled",
+    "challenge_lifetime": 30.0,
+    "grace": 3.0,
+    "epoch_length": 10.0,
+    "budget_units": 100.0,
+    "cap_fraction": 0.5,
+    "replenish_rate_units": 0.5,
+    "count_quota": 100,
+    "reset_mode": "epoch",
+    "debt_mode": "peak",
+    "run_length": 60.0,
+    "network_delay": 0.05,
+    "announcement_delay": 0.1
+  },
+  "scenario": {
+    "name": "precompute",
+    "low": 10,
+    "high": 12,
+    "rise_time": 20.0,
+    "transitions": 1,
+    "attacker": "precompute",
+    "submit_on_fall": false,
+    "identities": 1,
+    "attacker_budget": 160000,
+    "attacker_rate": 16000.0,
+    "n_legit": 20,
+    "client_profile": "mix",
+    "mean_wait": 5.0,
+    "max_retries": 3,
+    "retry_window": 60.0,
+    "probes": true
+  },
+  "sweeps": [
+    {
+      "name": "default",
+      "description": "Default setting (DESIGN.md section 12), every policy.",
+      "policies": "all",
+      "settings": [
+        {
+          "label": "default"
+        }
+      ]
+    },
+    {
+      "name": "flip",
+      "description": "Difficulty-flip attacker (10->12 at 20, ->10 at 28, ->12 at 36), every policy.",
+      "policies": "all",
+      "settings": [
+        {
+          "label": "flip",
+          "scenario": {
+            "name": "flip",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        }
+      ]
+    }
+  ]
+}

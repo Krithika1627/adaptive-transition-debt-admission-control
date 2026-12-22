@@ -6,3 +6,4 @@ __pycache__/
 .coverage
 htmlcov/
 experiments/results/*.csv
+experiments/results/events/
