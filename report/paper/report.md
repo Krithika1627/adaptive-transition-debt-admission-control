@@ -1,10 +1,10 @@
 # A-TDAC: Bounding the Stale-Work Discount of Adaptive Client Puzzles
 
-*Draft report. Every number comes from `experiments/results/summary.csv`: 30 seeds per setting, sampled solving, 6,030 runs, all audited. The tables in `docs/experiment_results.md` and the figures in `report/figures/` regenerate with `python scripts/run_experiments.py && python scripts/make_figures.py`.*
+*Draft report. Every number comes from `experiments/results/summary.csv`: 30 seeds per setting, sampled solving, 6,990 runs, all audited. The tables in `docs/experiment_results.md` and the figures in `report/figures/` regenerate with `python scripts/run_experiments.py && python scripts/make_figures.py`.*
 
 ## Abstract
 
-Adaptive client puzzles raise the difficulty when a server comes under load. A proof issued before a rise still verifies at its issued difficulty, so a client that precomputed cheap proofs gets a discount of 2^d_new − 2^d_old hashes per stale proof. We measure this discount and compare eight admission policies for stale proofs. Our proposal, A-TDAC, charges each stale proof its *transition debt* against a persistent global budget and per-client caps (P8), and optionally adapts the caps per epoch (P7). In a 60 s simulation with a 10 → 12 rise, accepting stale proofs until expiry (P2) admits all 155 of an attacker's precomputed proofs at a quarter of the intended work. P8 admits 16, and the granted discount stays inside Q + ρT in every run. No legitimate request fails under any policy, because rejected clients retry with fresh challenges. Peak-based debt stops a difficulty-flip attacker that submission-time debt lets through (31.8 vs 95.0 admissions). Fixed epochs stop repeated transitions from creating new capacity; a reset-per-transition counterfactual is amplified 3.0× after three rises. Adaptive caps (P7) reduce flip-attacker admissions by 28% relative to P8 when the attacker uses one identity. With four or more identities the global budget binds and P7 and P8 behave identically.
+Adaptive client puzzles raise the difficulty when a server comes under load. A proof issued before a rise still verifies at its issued difficulty, so a client that precomputed cheap proofs gets a discount of 2^d_new − 2^d_old hashes per stale proof. We measure this discount and compare eight admission policies for stale proofs. Our proposal, A-TDAC, charges each stale proof its *transition debt* against a persistent global budget and per-client caps (P8), and optionally adapts the caps per epoch (P7). In a 60 s simulation with a 10 → 12 rise, accepting stale proofs until expiry (P2) admits all 155 of an attacker's precomputed proofs at a quarter of the intended work. P8 admits 16, and the granted discount stays inside Q + ρT in every run. No legitimate request fails under any policy at the default gap, because rejected clients retry with fresh challenges. Peak-based debt stops a difficulty-flip attacker that submission-time debt lets through (31.8 vs 95.0 admissions). Fixed epochs stop repeated transitions from creating new capacity; a reset-per-transition counterfactual is amplified 3.0× after three rises. Adaptive caps (P7) reduce flip-attacker admissions by 28% relative to P8 with one identity, and under a contended multi-epoch workload (40 slow clients, Q = 60, ρ = 2.0) P7 admits 65% more legitimate stale proofs (20.9 vs 12.7) while cutting attacker admissions by 29% (21.0 vs 29.4). With four or more identities the global budget binds and P7 and P8 behave identically.
 
 ## 1. Introduction
 
@@ -21,8 +21,6 @@ We ask seven questions (DESIGN.md section 1): how large the discount is (RQ1); h
 **Puzzle security definitions.** Chen et al. (2009) and Stebila et al. (2011) formalize puzzle difficulty and unforgeability. Our debt is an *expected-work* quantity consistent with their view of difficulty as expected hashes.
 
 **Limits of proof of work.** Laurie and Clayton (2004) argue that heterogeneous client hardware makes proof of work a blunt instrument. We see the same tension: slow legitimate clients hold stale work more often (2.7 stale proofs per run for slow clients vs 0.9 for fast ones).
-
-> Bibliographic details below are from memory and must be checked against the original venues before submission.
 
 ## 3. System and threat model
 
@@ -53,9 +51,9 @@ The sweeps use sampled solving: Geometric(2^−d) attempts, and zeros = d + X wi
 
 The defaults come from DESIGN.md sections 11 and 12. The run is 60 s with epochs of 10 s, L = 30 s and T = 3 s. Difficulty rises 10 → 12 at t = 20. There are 20 legitimate clients (7 slow, 7 medium, 6 fast). Q = 100 units, f = 0.5, ρ = 0.5 units/s, Qc = 100, epoch reset mode, peak debt, m = 1. The precomputation attacker solves at difficulty 10 from t = 0 at 16,000 hashes/s until its budget runs out (about 156 proofs) and submits them all at t = 21. The flip attacker faces the schedule 20 → 12, 28 → 10, 36 → 12. It splits its budget over the low windows and submits one second after each rise.
 
-We sweep one factor at a time: gap, client speed, grace T, Q, f, ρ, number of rises k ∈ {1, 2, 3} under fixed epochs and under the reset-per-transition counterfactual, debt mode, P7 vs P8 vs P7 with κ = 0, and identities m ∈ {1, 4, 16}. Each setting runs 30 seeds, the same seeds for every policy. We report means with 95% intervals; `summary.csv` also has medians and P95.
+We sweep one factor at a time: gap, client speed, grace T, Q, f, ρ, number of rises k ∈ {1, 2, 3} under fixed epochs and under the reset-per-transition counterfactual, debt mode, P7 vs P8 vs P7 with κ = 0, and identities m ∈ {1, 4, 16}. Five targeted follow-up sweeps isolate effects that were flat or unmodeled under the default settings: replenishment ρ when the global budget binds (f = 1.0, flip attacker), grace T against a delayed attacker submitting 4 s after the rise, a contended multi-epoch flip workload (40 slow clients, Q = 60, ρ = 2.0, mean wait 1.5 s) testing P7 vs P8 fairness, an attacker submitting at the exact rise instant (t = 20 s, f = 1.0), and gap 6 with Q = 200, f = 1.0 so a per-client cap exceeds one stale proof's debt of 63 units. Each setting runs 30 seeds, the same seeds for every policy. We report means with 95% intervals; `summary.csv` also has medians and P95.
 
-**Audit.** After every run we check I1 to I8 from the event rows and from engine traces: debt charged per admission, caps in force, server snapshots around every rejected submission and every difficulty change, and P7's allocations for every epoch. We also check that no replay or tamper probe was accepted. All 6,030 runs pass. I1 is checked only for P7 and P8 in epoch mode, since the counterfactual reset mode is designed to exceed it.
+**Audit.** After every run we check I1 to I8 from the event rows and from engine traces: debt charged per admission, caps in force, server snapshots around every rejected submission and every difficulty change, and P7's allocations for every epoch. We also check that no replay or tamper probe was accepted. All 6,990 runs pass. I1 is checked only for P7 and P8 in epoch mode, since the counterfactual reset mode is designed to exceed it.
 
 ## 7. Results
 
@@ -78,7 +76,7 @@ The attacker pays about 2^10 hashes per proof regardless of the new difficulty (
 | P6 | 38.8 | 0.0 | 1.0 | 3.03 |
 | P7 / P8 | 16.0 | 52.5 | 0.0 | 2.99 |
 
-Legitimate success is 100% under every policy at the default gap. A rejected legitimate client retries with a fresh challenge and gets in, so the cost of strictness shows up as latency and wasted work rather than failures. P1 rejects about 1.5 legitimate stale proofs per run and raises P95 latency slightly (3.05 s vs 2.99 s). P8 admits every legitimate stale proof, because legitimate stale proofs appear in the first ~0.6 s after the rise, before the attacker's batch at t = 21. The budget therefore still has room for them. An attacker that submitted at the rise instant would race legitimate clients for the budget; we do not model that here. P8 cuts attacker admissions by about 10× relative to P2. The grace window (P3) offers no protection, because the attacker submits one second after the rise.
+Legitimate success is 100% under every policy at the default gap. A rejected legitimate client retries with a fresh challenge and gets in, so the cost of strictness shows up as latency and wasted work rather than failures. P1 rejects about 1.5 legitimate stale proofs per run and raises P95 latency slightly (3.05 s vs 2.99 s). P8 admits every legitimate stale proof in the default setting, because legitimate stale proofs appear in the first ~0.6 s after the rise, before the attacker's batch at t = 21. When the attacker instead races legitimate clients at the rise instant (`rise_race`, t = 20 s, f = 1.0, see below), P4, P7 and P8 reject all 1.5 legitimate stale proofs and the attacker captures 100% of the admitted debt. P8 cuts attacker admissions by about 10× relative to P2. The grace window (P3) offers no protection when the attacker submits one second after the rise.
 
 Under the flip attacker, P4's global quota renews in the next epoch, so it admits the attacker's whole stock (155.3), and P5 admits 100. P8 admits 31.8 and P7 admits 22.9.
 
@@ -98,7 +96,17 @@ Here the flip attacker also submits one second after the fall (t = 29). Proofs i
 
 ![RQ5](../figures/rq5_adaptive_vs_static.png)
 
-Against a single-identity flip attacker, P7 admits 22.9 stale proofs, P7 with κ = 0 admits 27.0 and P8 admits 31.8. Redistribution (the past-debt penalty on the attacker's weight) and restriction (pressure shrinking the pool) each account for roughly half of the 28% reduction. With m ≥ 4 identities the attacker holds enough caps that the global budget binds, and the three policies coincide (31.6 admissions, 95.7% capture). We saw no fairness benefit for legitimate clients. Jain's index over legitimate request success is 1.000 for both, because in this workload legitimate clients never come close to their caps. P7's value here is limiting a returning heavy consumer, not rescuing starved legitimate clients. A workload with heavier legitimate stale demand would be needed to show the latter.
+Against a single-identity flip attacker, P7 admits 22.9 stale proofs, P7 with κ = 0 admits 27.0 and P8 admits 31.8. Redistribution (the past-debt penalty on the attacker's weight) and restriction (pressure shrinking the pool) each account for roughly half of the 28% reduction. With m ≥ 4 identities the attacker holds enough caps that the global budget binds, and the three policies coincide (31.6 admissions, 95.7% capture). In the default workload legitimate clients never come close to their caps, so Jain's index over legitimate success is 1.000 for both. Under the contended multi-epoch flip workload (40 slow clients, Q = 60, f = 0.5, ρ = 2.0, mean wait 1.5 s; `contended_fairness.png`), P7's adaptive allocation separates sharply from P8 at the same total discount (~126 units):
+
+![Contended multi-epoch flip](../figures/contended_fairness.png)
+
+| policy | legit stale admitted | legit stale rejected | attacker stale admitted | attacker capture | Jain (success) | Jain (caps) |
+|---|---|---|---|---|---|---|
+| P8 | 12.7 | 25.5 | 29.4 | 69.9% | 1.000 | 1.000 |
+| P7k0 | 19.0 | 19.1 | 23.0 | 54.8% | 1.000 | 0.988 |
+| P7 | 20.9 | 16.9 | 21.0 | 50.1% | 1.000 | 0.990 |
+
+P7 admits 65% more legitimate stale proofs than P8 (20.9 vs 12.7), cuts legitimate stale rejections by 34% (16.9 vs 25.5), and lowers attacker capture from 69.9% to 50.1%. Redistribution (`P7k0`) drives most of the gain and pressure shrinking (`P7`) adds the remainder, while P7's cap Jain index stays near 1.0 (0.990).
 
 ### RQ6: verification-time difficulty (P6)
 
@@ -114,30 +122,45 @@ Every policy needs about 3 cryptographic operations per submission: the challeng
 
 ### Other sweeps
 
-The admitted attacker count scales linearly with Q and f for the budget policies (8, 16, 33 and 83 proofs for Q = 50, 100, 200 and 500). Replenishment ρ ∈ {0, 0.5, 2} and grace T ∈ {1, 3, 5, 10} had no effect in the single-transition setting. There the per-client cap binds before the budget, and the attacker submits within one second of the rise, inside every grace window. Slow clients hold three times as many stale proofs as fast ones. At gap 6 (10 → 16), 2.2% of legitimate requests fail under every policy, because a slow client needs about 33 s per proof. That is a workload limit, not a policy effect.
+The admitted attacker count scales linearly with Q and f for the budget policies (8, 16, 33 and 83 proofs for Q = 50, 100, 200 and 500). Replenishment ρ ∈ {0, 0.5, 2} and grace T ∈ {1, 3, 5, 10} had no effect in the single-transition default setting, where the per-client cap binds before the budget and the attacker submits within one second of the rise. Slow clients hold three times as many stale proofs as fast ones. At gap 6 (10 → 16), 2.2% of legitimate requests fail under every policy, because a slow client needs about 33 s per proof. That is a workload limit, not a policy effect.
+
+Four additional targeted sweeps confirm the expected boundary behaviors:
+
+* **Replenishment when budget-bound (`replenish_budget.png`).** With f = 1.0 under the flip attacker, raising ρ from 0.0 to 0.5 to 2.0 increases attacker admissions from 31.6 to 33.2 to 41.1 (discount 99.0 to 108.0 to 132.0 units) identically for P7 and P8.
+* **Grace against a delayed attacker (`grace_delayed.png`).** When the attacker submits 4 s after the rise, grace windows shorter than 4 s (T = 1, 3) admit zero attacker proofs while still admitting 1.4–1.5 legitimate stale proofs; windows longer than 4 s (T = 5, 10) admit 155.3 (P3), 98.5 (P4) and 50.0 (P5).
+* **Rise-instant race (`rise_race.png`).** When the attacker submits at the exact rise instant (t = 20 s, f = 1.0), P4, P7 and P8 let the attacker capture 100% of admitted stale debt (100.0 for P4; 33.0 for P7/P8) and reject all 1.5 legitimate stale proofs. Only P5 (per-client count quota) preserves the legitimate stale proofs, at the cost of admitting 100.0 attacker proofs (98.5% capture).
+* **Gap 6 with headroom (`gap6_q200.png`).** Raising Q to 200 with f = 1.0 lifts the per-client cap above one stale proof's debt (63 units). P7 and P8 then admit 1.4 legitimate stale proofs and 1.6 attacker proofs (189.0 units, 52.2% capture), whereas P6 admits 1.0 legitimate and 2.2 attacker proofs with zero discount.
+
+![Replenishment budget-bound](../figures/replenish_budget.png)
+
+![Grace delayed attacker](../figures/grace_delayed.png)
+
+![Rise-instant race](../figures/rise_race.png)
+
+![Gap 6 with Q = 200](../figures/gap6_q200.png)
 
 ## 8. Limitations
 
 * This is a Python model, not the base paper's kernel implementation. k-solution puzzles and game-theoretic difficulty selection are not reproduced.
 * Identities are assumed. Multi-identity attackers get more caps and dilute P7's allocation; we measure this but do not solve it.
 * Debt is an expected-work quantity, not the work actually performed. Peak debt can overcharge after a decrease; this did not bind in our workload.
-* Results hold for the frozen workload. Legitimate stale demand is low (about 1 to 4 stale proofs per run), which is why legitimate success saturates and P7's fairness benefit cannot show. Attacker timing (one second after each rise) and pacing are modelling choices.
+* Results hold for the evaluated workloads. In the default setting legitimate stale demand is low (about 1 to 4 stale proofs per run), which is why legitimate success saturates; the contended multi-epoch sweep separates P7 from P8 on legitimate stale admissions (20.9 vs 12.7), though request-level success still saturates at 100% because clients retry. Attacker timing and pacing are modelling choices, and `rise_race` shows that a synchronized attacker submitting at the rise instant can starve legitimate stale proofs under global-budget policies.
 * Sweeps use sampled solving. Real solving is used for correctness tests and agrees with the sampled distributions.
 * I1 bounds the discount granted through stale admissions, not the attack as a whole. Under submission-time debt it bounds only the charged debt (RQ4).
 
 ## 9. Conclusion
 
-Accepting stale proofs at their issued difficulty hands an attacker a discount that grows exponentially with the gap. Count quotas only cap it per epoch. Verification-time checking removes it, at a cost to legitimate clients. Charging peak-based transition debt against a persistent budget with per-client caps bounds the aggregate discount, admits every legitimate stale proof in our workload, and is immune to both flips and repeated transitions. Adaptive caps add a measurable reduction against a returning heavy consumer and cost about 1.8 KB of state. Their fairness benefit remains to be shown under heavier legitimate stale demand.
+Accepting stale proofs at their issued difficulty hands an attacker a discount that grows exponentially with the gap. Count quotas only cap it per epoch. Verification-time checking removes it, at a cost to legitimate clients. Charging peak-based transition debt against a persistent budget with per-client caps bounds the aggregate discount, admits every legitimate stale proof when the attacker lags the rise, and is immune to both flips and repeated transitions. Adaptive caps cut returning single-identity attacker admissions by 28% and, under contended multi-epoch demand, admit 65% more legitimate stale proofs while lowering attacker capture from 69.9% to 50.1%, at a cost of about 1.8 KB of state. Against a synchronized attacker racing at the exact rise instant, global-budget policies remain vulnerable to stale-budget starvation.
 
-## References (verify before submission)
+## References
 
-* T. Aura, P. Nikander, J. Leiwo. DoS-resistant authentication with client puzzles. Security Protocols Workshop, 2000.
-* A. Back. Hashcash: a denial of service counter-measure. Technical report, 2002.
-* L. Chen, P. Morrissey, N. P. Smart, B. Warinschi. Security notions and generic constructions for client puzzles. ASIACRYPT 2009.
-* C. Dwork, M. Naor. Pricing via processing or combatting junk mail. CRYPTO 1992.
-* W. Feng, E. Kaiser, A. Luu. Design and implementation of network puzzles. INFOCOM 2005.
-* A. Juels, J. Brainard. Client puzzles: a cryptographic countermeasure against connection depletion attacks. NDSS 1999.
-* B. Laurie, R. Clayton. "Proof-of-work" proves not to work. WEIS 2004.
-* M. A. Noureddine et al. Revisiting client puzzles for state exhaustion attacks resilience. DSN 2019.
-* D. Stebila, L. Kuppusamy, J. Rangasamy, C. Boyd, J. Gonzalez Nieto. Stronger difficulty notions for client puzzles and denial-of-service-resistant protocols. CT-RSA 2011.
-* X. Wang, M. K. Reiter. Defending against denial-of-service attacks with puzzle auctions. IEEE S&P 2003.
+* T. Aura, P. Nikander, J. Leiwo. DoS-Resistant Authentication with Client Puzzles. *8th International Security Protocols Workshop*, LNCS 2133, Springer, 2000.
+* A. Back. Hashcash — A Denial of Service Counter-Measure. Technical report, August 2002.
+* L. Chen, P. Morrissey, N. P. Smart, B. Warinschi. Security Notions and Generic Constructions for Client Puzzles. *ASIACRYPT 2009*, LNCS 5912, pp. 505–523, Springer, 2009. doi:10.1007/978-3-642-10366-7_30.
+* C. Dwork, M. Naor. Pricing via Processing or Combatting Junk Mail. *CRYPTO 1992*, Springer, 1992.
+* W.-c. Feng, E. Kaiser, W.-c. Feng, A. Luu. The Design and Implementation of Network Puzzles. *IEEE INFOCOM 2005*, 2005.
+* A. Juels, J. Brainard. Client Puzzles: A Cryptographic Countermeasure Against Connection Depletion Attacks. *NDSS 1999*, February 1999.
+* B. Laurie, R. Clayton. "Proof-of-Work" Proves Not to Work. *Workshop on the Economics of Information Security (WEIS)*, May 2004.
+* M. A. Noureddine, A. M. Fawaz, A. Hsu, C. Guldner, S. Vijay, T. Başar, W. H. Sanders. Revisiting Client Puzzles for State Exhaustion Attacks Resilience. *49th Annual IEEE/IFIP International Conference on Dependable Systems and Networks (DSN)*, 2019.
+* D. Stebila, L. Kuppusamy, J. Rangasamy, C. Boyd, J. González Nieto. Stronger Difficulty Notions for Client Puzzles and Denial-of-Service-Resistant Protocols. *CT-RSA 2011*, LNCS 6558, pp. 284–301, Springer, 2011. doi:10.1007/978-3-642-19074-2_19.
+* X. Wang, M. K. Reiter. Defending against Denial-of-Service Attacks with Puzzle Auctions. *IEEE Symposium on Security and Privacy (S&P)*, 2003.

@@ -376,6 +376,115 @@ def fig_speed(s: Summary, out: str) -> Optional[str]:
     return _save(fig, out, "speed_latency.png")
 
 
+def fig_replenish_budget(s: Summary, out: str) -> Optional[str]:
+    """Option B: replenishment rho when the global budget binds (f = 1.0, flip attacker)."""
+    if not s.has("replenish_budget"):
+        return None
+    settings = s.settings("replenish_budget")
+    xs = [float(st.split("_")[0][3:]) for st in settings]
+    pols = s.policies("replenish_budget")
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.2))
+    for ax, metric, label in (
+        (axes[0], "stale_attacker_admissions", "Attacker stale admissions"),
+        (axes[1], "total_debt_units", "Discount granted (units)"),
+    ):
+        span = (max(xs) - min(xs)) or 1.0
+        for i, pol in enumerate(pols):
+            vals, errs = zip(*(s.mean_err("replenish_budget", st, pol, metric) for st in settings))
+            _line(ax, xs, vals, errs, pol, i, dodge=(i - (len(pols) - 1) / 2) * 0.02 * span)
+        ax.set_xlabel("replenishment rate rho (units/s)")
+        ax.set_title(label)
+        ax.set_ylim(bottom=0)
+        ax.legend()
+    fig.suptitle("Replenishment sweep when global budget binds (f = 1.0, flip)", fontsize=10, color=INK)
+    return _save(fig, out, "replenish_budget.png")
+
+
+def fig_grace_delayed(s: Summary, out: str) -> Optional[str]:
+    """Option B: grace T sweep against a delayed attacker (submit at rise + 4 s)."""
+    if not s.has("grace_delayed"):
+        return None
+    settings = s.settings("grace_delayed")
+    xs = [float(st.split("_")[0][1:]) for st in settings]
+    pols = s.policies("grace_delayed")
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.2))
+    for ax, metric, label in (
+        (axes[0], "stale_attacker_admissions", "Attacker stale admissions"),
+        (axes[1], "legit_stale_admissions", "Legitimate stale admissions"),
+    ):
+        span = (max(xs) - min(xs)) or 1.0
+        for i, pol in enumerate(pols):
+            vals, errs = zip(*(s.mean_err("grace_delayed", st, pol, metric) for st in settings))
+            _line(ax, xs, vals, errs, pol, i, dodge=(i - (len(pols) - 1) / 2) * 0.015 * span)
+        ax.axvline(4.0, color=INK_2, linestyle="--", linewidth=1, label="attacker submit (4 s)")
+        ax.set_xlabel("grace window T (s)")
+        ax.set_title(label)
+        ax.set_ylim(bottom=0)
+        ax.legend()
+    fig.suptitle("Grace window sweep with delayed attacker (t = rise + 4 s)", fontsize=10, color=INK)
+    return _save(fig, out, "grace_delayed.png")
+
+
+def fig_contended(s: Summary, out: str) -> Optional[str]:
+    """Option B: contended multi-epoch flip comparing P7, P7k0 and P8 fairness."""
+    if not s.has("contended"):
+        return None
+    pols = [p for p in ("P8", "P7k0", "P7") if p in s.policies("contended")]
+    setting = s.settings("contended")[0]
+    panels = (
+        ("legit_stale_admissions", "Legitimate stale admitted"),
+        ("legit_stale_rejected", "Legitimate stale rejected"),
+        ("stale_attacker_admissions", "Attacker stale admitted"),
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2))
+    for ax, (metric, label) in zip(axes, panels):
+        vals, errs = zip(*(s.mean_err("contended", setting, p, metric) for p in pols))
+        _bars(ax, pols, vals, errs, highlight=("P7",))
+        ax.set_title(label)
+    fig.suptitle("Contended multi-epoch flip (40 slow clients, Q = 60, rho = 2.0)", fontsize=10, color=INK)
+    return _save(fig, out, "contended_fairness.png")
+
+
+def fig_rise_race(s: Summary, out: str) -> Optional[str]:
+    """Option B: attacker submits at the rise instant (t = 20 s, f = 1.0)."""
+    if not s.has("rise_race"):
+        return None
+    pols = s.policies("rise_race")
+    setting = s.settings("rise_race")[0]
+    panels = (
+        ("stale_attacker_admissions", "Attacker stale admitted"),
+        ("legit_stale_admissions", "Legitimate stale admitted"),
+        ("legit_stale_rejected", "Legitimate stale rejected"),
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2))
+    for ax, (metric, label) in zip(axes, panels):
+        vals, errs = zip(*(s.mean_err("rise_race", setting, p, metric) for p in pols))
+        _bars(ax, pols, vals, errs, highlight=("P7", "P8"))
+        ax.set_title(label)
+    fig.suptitle("Attacker submits at rise instant (t = 20 s, f = 1.0)", fontsize=10, color=INK)
+    return _save(fig, out, "rise_race.png")
+
+
+def fig_gap6_q200(s: Summary, out: str) -> Optional[str]:
+    """Option B: gap 6 (10 -> 16, debt = 63) with Q = 200, f = 1.0 so cap exceeds one proof."""
+    if not s.has("gap6_q200"):
+        return None
+    pols = s.policies("gap6_q200")
+    setting = s.settings("gap6_q200")[0]
+    panels = (
+        ("legit_stale_admissions", "Legitimate stale admitted"),
+        ("stale_attacker_admissions", "Attacker stale admitted"),
+        ("total_debt_units", "Discount granted (units)"),
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2))
+    for ax, (metric, label) in zip(axes, panels):
+        vals, errs = zip(*(s.mean_err("gap6_q200", setting, p, metric) for p in pols))
+        _bars(ax, pols, vals, errs, highlight=("P7", "P8"))
+        ax.set_title(label)
+    fig.suptitle("Gap 6 (10 → 16, debt = 63) with Q = 200, f = 1.0", fontsize=10, color=INK)
+    return _save(fig, out, "gap6_q200.png")
+
+
 ALL_FIGURES = (
     fig_policies,
     fig_discount,
@@ -386,6 +495,11 @@ ALL_FIGURES = (
     fig_overhead,
     fig_sweeps,
     fig_speed,
+    fig_replenish_budget,
+    fig_grace_delayed,
+    fig_contended,
+    fig_rise_race,
+    fig_gap6_q200,
 )
 
 

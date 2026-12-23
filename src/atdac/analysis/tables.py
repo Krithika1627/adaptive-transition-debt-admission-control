@@ -128,6 +128,12 @@ def make_tables(results_dir: str, out_path: str, figures_rel: Optional[str] = No
         ("caps", "Cap fraction f", None, MAIN_COLUMNS, True),
         ("replenish", "Replenishment rho", None, MAIN_COLUMNS, True),
         ("grace", "Grace T", None, MAIN_COLUMNS, True),
+        ("replenish_budget", "Replenishment rho (budget-bound, f = 1.0)", "replenish_budget.png", MAIN_COLUMNS, True),
+        ("grace_delayed", "Grace T (delayed attacker, t = rise + 4 s)", "grace_delayed.png", MAIN_COLUMNS, True),
+        ("contended", "Contended multi-epoch flip (P7 vs P8 fairness)", "contended_fairness.png",
+         MAIN_COLUMNS + (("fairness_success", "Jain (success)", _num(3)), ("fairness_caps", "Jain (caps)", _num(3))), True),
+        ("rise_race", "Attacker submits at rise (t = 20 s, f = 1.0)", "rise_race.png", MAIN_COLUMNS, True),
+        ("gap6_q200", "Gap 6 with Q = 200, f = 1.0 (cap > 63)", "gap6_q200.png", MAIN_COLUMNS, True),
     )
     for sweep, title, fig, cols, by_setting in sections:
         if not s.has(sweep):

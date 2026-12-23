@@ -61,6 +61,7 @@ class Scenario:
     transitions: int = 1  # number of rises; between rises the difficulty falls back
     attacker: str = "precompute"  # "none", "precompute" or "flip"
     submit_on_fall: bool = False  # flip only: also submit one second after each fall
+    submit_delay: float = 1.0  # seconds after each rise (or fall) before submitting
     identities: int = 1  # m
     attacker_budget: int = 160_000  # H_a, hashes
     attacker_rate: float = 16_000.0  # hashes per second
@@ -78,6 +79,8 @@ class Scenario:
             raise ValueError("transitions must be >= 1")
         if self.identities < 1:
             raise ValueError("identities must be >= 1")
+        if self.submit_delay < 0.0:
+            raise ValueError("submit_delay must be >= 0")
         if self.client_profile != "mix" and self.client_profile not in HASH_RATES:
             raise ValueError(f"unknown client profile {self.client_profile!r}")
 
@@ -114,11 +117,11 @@ class Scenario:
         return list(zip(starts, self.rises()))
 
     def submit_times(self) -> List[float]:
-        times = [t + 1.0 for t in self.rises()]
+        times = [t + self.submit_delay for t in self.rises()]
         if self.attacker == "precompute":
             return times[:1]
         if self.submit_on_fall:
-            times += [t + 1.0 for t in self.falls()]
+            times += [t + self.submit_delay for t in self.falls()]
         return sorted(times)
 
 

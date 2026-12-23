@@ -503,6 +503,179 @@
           }
         }
       ]
+    },
+    {
+      "name": "replenish_budget",
+      "description": "Option B: replenishment rho (units/s) when global budget binds (f = 1.0, flip attacker).",
+      "policies": [
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "rho0.0_f1",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.0
+          },
+          "scenario": {
+            "name": "flip_rho",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "rho0.5_f1",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 0.5
+          },
+          "scenario": {
+            "name": "flip_rho",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        },
+        {
+          "label": "rho2.0_f1",
+          "config": {
+            "cap_fraction": 1.0,
+            "replenish_rate_units": 2.0
+          },
+          "scenario": {
+            "name": "flip_rho",
+            "attacker": "flip",
+            "transitions": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "grace_delayed",
+      "description": "Option B: grace T sweep with delayed attacker (submit_delay = 4.0 s after rise).",
+      "policies": [
+        "P3",
+        "P4",
+        "P5"
+      ],
+      "settings": [
+        {
+          "label": "T1_d4",
+          "config": {
+            "grace": 1.0
+          },
+          "scenario": {
+            "name": "delayed",
+            "submit_delay": 4.0
+          }
+        },
+        {
+          "label": "T3_d4",
+          "config": {
+            "grace": 3.0
+          },
+          "scenario": {
+            "name": "delayed",
+            "submit_delay": 4.0
+          }
+        },
+        {
+          "label": "T5_d4",
+          "config": {
+            "grace": 5.0
+          },
+          "scenario": {
+            "name": "delayed",
+            "submit_delay": 4.0
+          }
+        },
+        {
+          "label": "T10_d4",
+          "config": {
+            "grace": 10.0
+          },
+          "scenario": {
+            "name": "delayed",
+            "submit_delay": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "contended",
+      "description": "Option B: contended multi-epoch flip scenario with heavier slow legitimate stale demand to test P7 vs P8 fairness.",
+      "policies": [
+        "P7",
+        "P7k0",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "contended_flip",
+          "config": {
+            "budget_units": 60.0,
+            "cap_fraction": 0.5,
+            "replenish_rate_units": 2.0
+          },
+          "scenario": {
+            "name": "contended",
+            "attacker": "flip",
+            "transitions": 3,
+            "submit_delay": 0.0,
+            "n_legit": 40,
+            "client_profile": "slow",
+            "mean_wait": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "name": "rise_race",
+      "description": "Option B: attacker submits at the rise instant (t = 20.0) to race legitimate clients for budget.",
+      "policies": [
+        "P1",
+        "P2",
+        "P4",
+        "P5",
+        "P6",
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "at_rise_f1",
+          "config": {
+            "cap_fraction": 1.0
+          },
+          "scenario": {
+            "name": "at_rise",
+            "submit_delay": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "gap6_q200",
+      "description": "Option B: gap 6 (10 -> 16, debt = 63) with Q = 200, f = 1.0 so per-client cap exceeds one stale proof.",
+      "policies": [
+        "P1",
+        "P6",
+        "P7",
+        "P8"
+      ],
+      "settings": [
+        {
+          "label": "10to16_Q200_f1",
+          "config": {
+            "budget_units": 200.0,
+            "cap_fraction": 1.0
+          },
+          "scenario": {
+            "name": "gap6_q200",
+            "high": 16
+          }
+        }
+      ]
     }
   ]
 }
